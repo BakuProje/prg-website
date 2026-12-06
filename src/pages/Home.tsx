@@ -17,6 +17,11 @@ import ps4OnlineVideo from '../assets/PS 4 ONLINE.mp4';
 import ps4OnlyImg from '../assets/PS4 ONLY LANDSCAPE.webp';
 import playboxImg from '../assets/PLAYBOX.webp';
 import ps5Img from '../assets/PS5.webp';
+import tempatRentalImg from '../assets/tempat-rental-ps.jpg';
+import pricelistRentalImg from '../assets/pricelist-rental.jpg';
+import prgBillingVideo from '../assets/prg-billing-intro.mp4';
+import prgBillingDemoVideo from '../assets/prg-billing-demo.mp4';
+import prgBillingJjVideo from '../assets/prg-billing-jj.mp4';
 
 const products: Product[] = [
     {
@@ -127,6 +132,76 @@ const products: Product[] = [
         cover: playboxImg,
         description: 'Paket Playbox PS4 all-in-one praktis & portable dengan layar monitor HD 27 inchi, stik PS4, dan ratusan game populer. Tinggal colok listrik langsung main di mana saja!',
         rating: 5.0,
+    },
+    {
+        id: 'tempat-rental-ps',
+        name: 'Tempat Rental PS',
+        price: 4000,
+        priceUnit: '/jam',
+        cover: tempatRentalImg,
+        priceListImage: pricelistRentalImg,
+        locationUrl: 'https://maps.app.goo.gl/E9vF93es6LroUej56',
+        description: 'Nikmati keseruan bermain PlayStation 3 & PlayStation 4 langsung di tempat kami yang nyaman dengan TV layar lebar, stik terawat, dan pilihan game lengkap. Tersedia juga paket Rental Keluar untuk dibawa pulang.',
+        rating: 5.0,
+        isRentalPlace: true,
+        onSitePrices: [
+            { name: 'PS3', subtitle: '1 Jam', priceLabel: '4RB' },
+            { name: 'PS4', subtitle: '1 Jam', priceLabel: '8RB' },
+        ],
+        takeHomePrices: [
+            { name: 'PS3 ONLY', priceLabel: '65RB' },
+            { name: 'PS3 + TV', priceLabel: '80RB' },
+            { name: 'PS4 ONLY', priceLabel: '100RB' },
+            { name: 'PS4 + TV', priceLabel: '135RB' },
+            { name: 'PLAYBOX PS3', subtitle: 'Monitor 27 Inchi', priceLabel: '100RB' },
+            { name: 'PLAYBOX PS4', subtitle: 'Monitor 27 Inchi', priceLabel: '150RB' },
+        ],
+    },
+    {
+        id: 'prg-billing',
+        name: 'PRG BILLING',
+        price: 700000,
+        priceLabel: 'Mulai Dari',
+        priceUnit: '/ 4 Ch',
+        cover: '',
+        coverVideo: prgBillingVideo,
+        videoUrl: prgBillingVideo,
+        description: 'Box billing pintar untuk mengatur durasi rental PlayStation secara otomatis melalui koneksi WiFi. Memudahkan pengelolaan waktu main secara real-time, akurat, dan tersedia pilihan mulai dari 4 Channel hingga maksimal 16 Channel.',
+        rating: 5.0,
+        isBillingProduct: true,
+        hasVariant: true,
+        billingPrices: [
+            { name: '4 Channel', subtitle: 'Kontrol hingga 4 TV / PS via WiFi', priceLabel: 'Rp 700.000' },
+            { name: '8 Channel', subtitle: '2x kapasitas dari 4 Channel', priceLabel: 'Rp 1.400.000' },
+            { name: '16 Channel (Max)', subtitle: 'Kapasitas maksimal hingga 16 TV / PS', priceLabel: 'Rp 2.800.000' },
+        ],
+        billingVideos: [
+            { label: 'ANIMASI DEMO PRG BILLING', badge: 'DEMO', src: prgBillingDemoVideo },
+            { label: 'VIDEO JJ PRG BILLING', badge: 'JJ', src: prgBillingJjVideo },
+        ],
+        variants: [
+            {
+                id: 'prg-billing-4ch',
+                name: '4 Channel',
+                price: 700000,
+                videoUrl: prgBillingVideo,
+                description: 'Box billing WiFi kapasitas 4 Channel untuk mengatur durasi hingga 4 unit TV/PS.',
+            },
+            {
+                id: 'prg-billing-8ch',
+                name: '8 Channel',
+                price: 1400000,
+                videoUrl: prgBillingVideo,
+                description: 'Box billing WiFi kapasitas 8 Channel (2x dari 4 Channel) untuk mengatur durasi hingga 8 unit TV/PS.',
+            },
+            {
+                id: 'prg-billing-16ch',
+                name: '16 Channel (Max)',
+                price: 2800000,
+                videoUrl: prgBillingVideo,
+                description: 'Box billing WiFi kapasitas maksimal 16 Channel untuk mengatur durasi hingga 16 unit TV/PS.',
+            },
+        ],
     },
     {
         id: 'ps5',

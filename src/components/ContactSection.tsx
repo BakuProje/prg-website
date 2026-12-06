@@ -97,8 +97,8 @@ export default function ContactSection() {
                                     Playstation Racing Game
                                 </h3>
                                 <p className="text-gray-400 font-inter text-xs mt-1 uppercase font-semibold tracking-wider leading-relaxed">
-                                    Jl. Sukamaju I No.2B, Tamamaung,<br />
-                                    Kec. Panakkukang, Kota Makassar 90231
+                                    Jl. Borong Raya Baru 1, Batua,<br />
+                                    Kec. Manggala, Kota Makassar, Sulawesi Selatan 90233
                                 </p>
                             </div>
                         </div>
@@ -127,13 +127,13 @@ export default function ContactSection() {
                         {isMapVisible ? (
                             <iframe
                                 title="Lokasi Rental PlayStation Racing Game Makassar di Google Maps"
-                                src="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3973.7702!2d119.4421264!3d-5.1406384!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zNcKwMDgnMjYuMyJTIDExOcKwMjYnMzEuNyJF!5e0!3m2!1sid!2sid!4v1714460000000!5m2!1sid!2sid"
+                                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3973.6561532519163!2d119.46134071107545!3d-5.158905594796834!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dbee303bdc63b61%3A0xe81242b77df6a2ec!2sPRG%20(Playstation%20Racing%20Game)!5e0!3m2!1sid!2sid!4v1796530426130!5m2!1sid!2sid"
                                 width="100%"
                                 height="300"
                                 style={{ border: 0 }}
                                 allowFullScreen
                                 loading="lazy"
-                                referrerPolicy="no-referrer-when-downgrade"
+                                referrerPolicy="strict-origin-when-cross-origin"
                                 className="w-full h-full min-h-[300px]"
                             />
                         ) : (

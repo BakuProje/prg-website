@@ -235,15 +235,21 @@ export default function CartModal() {
                         ) : (
                             items.map((item) => (
                                 <div key={`${item.product.id}-${item.variant?.id}`} className="group relative p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-neon-blue/20 transition-all flex gap-4">
-                                    <div className="w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 border border-white/10 group-hover:border-neon-blue/40 transition-colors">
-                                        <img src={item.product.cover} alt={item.product.name} width="80" height="80" loading="lazy" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                                    <div className="w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 border border-white/10 group-hover:border-neon-blue/40 transition-colors bg-dark-900">
+                                        {item.product.coverVideo && !item.product.cover ? (
+                                            <video src={item.product.coverVideo} muted autoPlay loop playsInline className="w-full h-full object-cover" />
+                                        ) : (
+                                            <img src={item.product.cover} alt={item.product.name} width="80" height="80" loading="lazy" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                                        )}
                                     </div>
                                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                                         <div>
                                             <h4 className="font-montserrat font-bold text-sm text-white truncate group-hover:text-neon-blue transition-colors">
                                                 {item.variant ? `${item.product.name} (${item.variant.name})` : item.product.name}
                                             </h4>
-                                            <p className="text-neon-blue font-montserrat font-black text-xs mt-1">Rp {(item.variant?.price ?? item.product.price).toLocaleString('id-ID')} / Day</p>
+                                            <p className="text-neon-blue font-montserrat font-black text-xs mt-1">
+                                                Rp {(item.variant?.price ?? item.product.price).toLocaleString('id-ID')}{item.product.isBillingProduct ? '' : ' / Day'}
+                                            </p>
                                         </div>
                                         <div className="flex items-center justify-between mt-3">
                                             <div className="flex items-center bg-black/40 rounded-lg p-1 border border-white/5">

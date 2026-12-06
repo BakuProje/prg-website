@@ -1,14 +1,37 @@
+export interface PriceListItem {
+    name: string;
+    subtitle?: string;
+    priceLabel: string;
+}
+
+export interface BillingVideoItem {
+    label: string;
+    badge: string;
+    src: string;
+}
+
 export interface Product {
     id: string;
     name: string;
     price: number;
     cover: string;
+    coverVideo?: string;
     description: string;
     videoUrl?: string;
     rating?: number;
     comingSoon?: boolean;
     hasVariant?: boolean;
     variants?: ProductVariant[];
+    isRentalPlace?: boolean;
+    isBillingProduct?: boolean;
+    priceLabel?: string;
+    priceUnit?: string;
+    locationUrl?: string;
+    priceListImage?: string;
+    onSitePrices?: PriceListItem[];
+    takeHomePrices?: PriceListItem[];
+    billingPrices?: PriceListItem[];
+    billingVideos?: BillingVideoItem[];
 }
 
 export interface ProductVariant {

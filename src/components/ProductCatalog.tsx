@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import type { Product, ProductVariant } from '../types';
 import { useCartStore } from '../store/cartStore';
 
@@ -23,8 +24,18 @@ export default function ProductCard({ product }: ProductCardProps) {
     const [activeTab, setActiveTab] = useState<'gameplay' | 'items'>('gameplay');
     const [enlargedMedia, setEnlargedMedia] = useState<{ type: 'image' | 'video', src: string, label: string } | null>(null);
     const [isLightboxAnimating, setIsLightboxAnimating] = useState(false);
+    const [activeSlide, setActiveSlide] = useState(0);
+    const [isSliderPaused, setIsSliderPaused] = useState(false);
+
+    const detailSlides = product.isRentalPlace && product.priceListImage
+        ? [
+            { src: product.cover, label: product.name, contain: false },
+            { src: product.priceListImage, label: 'Price List PRG PlayStation Racing Game', contain: true },
+        ]
+        : [{ src: product.cover, label: product.name, contain: false }];
 
     const openDetail = () => {
+        setActiveSlide(0);
         setIsDetailOpen(true);
         setTimeout(() => setIsAnimating(true), 10);
     };
@@ -63,6 +74,14 @@ export default function ProductCard({ product }: ProductCardProps) {
             setEnlargedMedia(null);
         }, 300);
     };
+
+    useEffect(() => {
+        if (!isDetailOpen || detailSlides.length <= 1 || isSliderPaused || enlargedMedia) return;
+        const interval = setInterval(() => {
+            setActiveSlide((prev) => (prev + 1) % detailSlides.length);
+        }, 5000);
+        return () => clearInterval(interval);
+    }, [isDetailOpen, detailSlides.length, isSliderPaused, enlargedMedia]);
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -154,16 +173,43 @@ export default function ProductCard({ product }: ProductCardProps) {
             >
                 {/* Cover */}
                 <div className="relative h-52 sm:h-56 overflow-hidden bg-dark-900/80 flex items-center justify-center">
-                    <img
-                        src={product.cover}
-                        alt={product.name}
-                        className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
-                        width="400"
-                        height="224"
-                        loading="lazy"
-                        decoding="async"
-                    />
+                    {product.coverVideo ? (
+                        <video
+                            src={product.coverVideo}
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
+                            className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                        />
+                    ) : (
+                        <img
+                            src={product.cover}
+                            alt={product.name}
+                            className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                            width="400"
+                            height="224"
+                            loading="lazy"
+                            decoding="async"
+                        />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-dark-900/80 via-transparent to-transparent pointer-events-none" />
+
+                    {/* Category Badge */}
+                    {product.isRentalPlace && (
+                        <div className="absolute top-4 left-4 z-10">
+                            <span className="px-3 py-1 bg-neon-blue/20 text-neon-blue text-[10px] font-montserrat font-bold rounded-md border border-neon-blue/30 tracking-wider backdrop-blur-md">
+                                RENTAL TEMPAT
+                            </span>
+                        </div>
+                    )}
+                    {product.isBillingProduct && (
+                        <div className="absolute top-4 left-4 z-10">
+                            <span className="px-3 py-1 bg-neon-blue/20 text-neon-blue text-[10px] font-montserrat font-bold rounded-md border border-neon-blue/30 tracking-wider backdrop-blur-md">
+                                PRG BILLING
+                            </span>
+                        </div>
+                    )}
 
                     {/* Rating Badge */}
                     {product.rating && (
@@ -188,37 +234,59 @@ export default function ProductCard({ product }: ProductCardProps) {
 
                     <div className="mt-auto pt-3 flex items-center justify-between border-t border-white/5">
                         <div className="flex flex-col">
-                            <span className="text-[10px] text-gray-500 font-inter uppercase tracking-wider mb-0.5">Harga Sewa</span>
+                            <span className="text-[10px] text-gray-500 font-inter uppercase tracking-wider mb-0.5">
+                                {product.priceLabel ? product.priceLabel : product.isRentalPlace ? 'Main Di Tempat' : 'Harga Sewa'}
+                            </span>
                             <div className="flex items-baseline gap-1">
                                 <span className="font-montserrat font-black text-neon-blue text-lg">
                                     Rp {product.price.toLocaleString('id-ID')}
                                 </span>
-                                <span className="text-[10px] text-gray-500 font-inter">/hari</span>
+                                <span className="text-[10px] text-gray-500 font-inter">
+                                    {product.priceUnit || '/hari'}
+                                </span>
                             </div>
                         </div>
 
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                handleAddToCart();
-                            }}
-                            className="p-2.5 rounded-xl bg-white/5 hover:bg-neon-blue/20 border border-white/10 hover:border-neon-blue/30 text-white transition-all duration-300 group/cart"
-                            aria-label="Tambah ke keranjang"
-                        >
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover/cart:scale-110 transition-transform">
-                                <circle cx="9" cy="21" r="1" />
-                                <circle cx="20" cy="21" r="1" />
-                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-                            </svg>
-                        </button>
+                        {product.isRentalPlace && product.locationUrl ? (
+                            <a
+                                href={product.locationUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="p-2.5 rounded-xl bg-white/5 hover:bg-neon-blue/20 border border-white/10 hover:border-neon-blue/30 text-white transition-all duration-300 group/map"
+                                aria-label="Buka lokasi Tempat Rental PS di Google Maps"
+                                title="Buka Lokasi di Google Maps"
+                            >
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover/map:scale-110 transition-transform text-neon-blue">
+                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
+                                    <circle cx="12" cy="10" r="3" />
+                                </svg>
+                            </a>
+                        ) : (
+                            <button
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleAddToCart();
+                                }}
+                                className="p-2.5 rounded-xl bg-white/5 hover:bg-neon-blue/20 border border-white/10 hover:border-neon-blue/30 text-white transition-all duration-300 group/cart"
+                                aria-label="Tambah ke keranjang"
+                            >
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover/cart:scale-110 transition-transform">
+                                    <circle cx="9" cy="21" r="1" />
+                                    <circle cx="20" cy="21" r="1" />
+                                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                                </svg>
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
 
             {/* Full-Page Detail View */}
-            {isDetailOpen && (
+            {isDetailOpen && createPortal(
                 <div
-                    className="fixed top-[65px] left-0 right-0 bottom-0 z-[100] bg-[#050816] overflow-y-auto"
+                    data-detail-modal="true"
+                    className="fixed inset-0 z-[150] bg-[#050816] overflow-y-auto"
                     style={{
                         opacity: isAnimating ? 1 : 0,
                         transform: isAnimating ? 'scale(1)' : 'scale(0.95)',
@@ -244,21 +312,109 @@ export default function ProductCard({ product }: ProductCardProps) {
                                     <span className="font-montserrat font-semibold text-sm">Kembali</span>
                                 </button>
 
-                                {/* Main Product Image - Clickable for Zoom */}
+                                {/* Main Product Media / Video / 2-Slide Auto-Slider - Clickable for Zoom */}
                                 <div
-                                    onClick={() => setEnlargedMedia({ type: 'image', src: product.cover, label: product.name })}
-                                    className="relative rounded-2xl overflow-hidden border border-white/10 shadow-[0_0_40px_rgba(0,212,255,0.08)] group bg-dark-900/60 flex items-center justify-center cursor-pointer hover:border-neon-blue/40 transition-all duration-300"
+                                    onMouseEnter={() => setIsSliderPaused(true)}
+                                    onMouseLeave={() => setIsSliderPaused(false)}
+                                    className="relative rounded-2xl overflow-hidden border border-white/10 shadow-[0_0_40px_rgba(0,212,255,0.08)] group bg-dark-900/60 hover:border-neon-blue/40 transition-all duration-300"
                                 >
-                                    <img
-                                        src={product.cover}
-                                        alt={product.name}
-                                        className="w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                        style={{ maxHeight: (product.id === 'ps3-only' || product.id === 'ps4-only') ? '320px' : '420px' }}
-                                    />
+                                    {product.isBillingProduct && product.coverVideo ? (
+                                        <div
+                                            onClick={() => setEnlargedMedia({ type: 'video', src: product.coverVideo!, label: product.name })}
+                                            className="w-full h-[230px] sm:h-[340px] md:h-[400px] bg-dark-950 flex items-center justify-center cursor-pointer"
+                                        >
+                                            <video
+                                                src={product.coverVideo}
+                                                autoPlay
+                                                muted
+                                                loop
+                                                playsInline
+                                                className="w-full h-full object-cover"
+                                            />
+                                        </div>
+                                    ) : (
+                                        <div
+                                            className="flex w-full transition-transform duration-700 ease-in-out"
+                                            style={{ transform: `translateX(-${activeSlide * 100}%)` }}
+                                        >
+                                            {detailSlides.map((slide, idx) => (
+                                                <div
+                                                    key={idx}
+                                                    onClick={() => setEnlargedMedia({ type: 'image', src: slide.src, label: slide.label })}
+                                                    className={`w-full flex-shrink-0 flex items-center justify-center cursor-pointer ${detailSlides.length > 1 ? 'h-[230px] sm:h-[340px] md:h-[380px] bg-dark-950' : ''}`}
+                                                >
+                                                    <img
+                                                        src={slide.src}
+                                                        alt={slide.label}
+                                                        className={`w-full ${detailSlides.length > 1 ? `h-full ${slide.contain ? 'object-contain' : 'object-cover'}` : 'object-cover transition-transform duration-700 group-hover:scale-105'}`}
+                                                        style={detailSlides.length > 1 ? undefined : { maxHeight: (product.id === 'ps3-only' || product.id === 'ps4-only') ? '320px' : '420px' }}
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
 
+                                    {/* Slide Badge (top-left) when multi-slide */}
+                                    {detailSlides.length > 1 && (
+                                        <div className="absolute top-4 left-4 z-20 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-[11px] font-montserrat font-bold text-white">
+                                            {activeSlide === 0 ? 'Tempat Rental' : 'Price List'} ({activeSlide + 1}/{detailSlides.length})
+                                        </div>
+                                    )}
+
+                                    {/* Prev / Next Arrows when multi-slide */}
+                                    {detailSlides.length > 1 && (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setActiveSlide((prev) => (prev - 1 + detailSlides.length) % detailSlides.length);
+                                                }}
+                                                aria-label="Slide sebelumnya"
+                                                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/60 hover:bg-neon-blue/30 border border-white/15 flex items-center justify-center text-white opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-all"
+                                            >
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                    <polyline points="15 18 9 12 15 6" />
+                                                </svg>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setActiveSlide((prev) => (prev + 1) % detailSlides.length);
+                                                }}
+                                                aria-label="Slide berikutnya"
+                                                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/60 hover:bg-neon-blue/30 border border-white/15 flex items-center justify-center text-white opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-all"
+                                            >
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                    <polyline points="9 18 15 12 9 6" />
+                                                </svg>
+                                            </button>
+
+                                            {/* Dot Indicators */}
+                                            <div className="absolute bottom-3 right-4 z-20 flex items-center gap-2">
+                                                {detailSlides.map((_, idx) => (
+                                                    <button
+                                                        key={idx}
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setActiveSlide(idx);
+                                                        }}
+                                                        aria-label={`Pilih slide ${idx + 1}`}
+                                                        className={`h-2 rounded-full transition-all duration-300 ${activeSlide === idx
+                                                            ? 'w-6 bg-neon-blue shadow-[0_0_8px_rgba(0,212,255,0.8)]'
+                                                            : 'w-2 bg-white/40 hover:bg-white/70'
+                                                            }`}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </>
+                                    )}
+
                                     {/* Zoom Hint on Hover */}
-                                    <div className="absolute bottom-3 left-3 z-10 px-2.5 py-1.5 rounded-lg bg-black/70 backdrop-blur-md border border-white/15 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 text-xs text-white font-montserrat shadow-lg">
+                                    <div className="absolute bottom-3 left-3 z-10 px-2.5 py-1.5 rounded-lg bg-black/70 backdrop-blur-md border border-white/15 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 text-xs text-white font-montserrat shadow-lg pointer-events-none">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-neon-blue">
                                             <circle cx="11" cy="11" r="8"/>
                                             <line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -270,7 +426,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
                                     {/* Rating badge — top-right */}
                                     {product.rating && (
-                                        <div className="absolute top-4 right-4 z-20">
+                                        <div className="absolute top-4 right-4 z-20 pointer-events-none">
                                             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10">
                                                 {[1, 2, 3, 4, 5].map(i => (
                                                     <svg key={i} width="12" height="12" viewBox="0 0 24 24" fill={i <= Math.floor(product.rating ?? 0) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" className="text-neon-blue">
@@ -282,6 +438,168 @@ export default function ProductCard({ product }: ProductCardProps) {
                                         </div>
                                     )}
                                 </div>
+
+                                {/* Product-specific Media (PRG Billing - Demo, JJ & Price List Channel) */}
+                                {product.isBillingProduct && product.billingVideos && product.billingVideos.length > 0 && (
+                                    <div className="space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <h4 className="font-montserrat font-bold text-white text-sm tracking-wide uppercase opacity-60">
+                                                Video Demo &amp; JJ PRG Billing
+                                            </h4>
+                                            <span className="hidden sm:inline text-[11px] text-neon-blue font-montserrat font-semibold">
+                                                Klik video untuk perbesar
+                                            </span>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                                            {product.billingVideos.map((vid) => (
+                                                <div
+                                                    key={vid.label}
+                                                    onClick={() => setEnlargedMedia({ type: 'video', src: vid.src, label: vid.label })}
+                                                    className="group cursor-pointer relative rounded-xl overflow-hidden bg-dark-900 border border-white/10 aspect-video flex items-center justify-center hover:border-neon-blue/40 transition-all duration-300"
+                                                >
+                                                    <video
+                                                        src={vid.src}
+                                                        muted
+                                                        autoPlay
+                                                        loop
+                                                        playsInline
+                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                                    />
+                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent group-hover:via-transparent transition-colors pointer-events-none" />
+                                                    <div className="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 px-1.5 sm:px-2 py-0.5 rounded bg-neon-blue/20 border border-neon-blue/40 text-neon-blue text-[9px] sm:text-[10px] font-montserrat font-bold tracking-wider backdrop-blur-md">
+                                                        {vid.badge}
+                                                    </div>
+                                                    <div className="absolute top-2.5 right-2.5 p-1.5 rounded-full bg-black/50 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                            <polyline points="15 3 21 3 21 9" />
+                                                            <polyline points="9 21 3 21 3 15" />
+                                                            <line x1="21" y1="3" x2="14" y2="10" />
+                                                            <line x1="3" y1="21" x2="10" y2="14" />
+                                                        </svg>
+                                                    </div>
+                                                    <div className="absolute inset-x-0 bottom-0 bg-black/60 px-2 sm:px-3 py-1.5 sm:py-2 border-t border-white/5 flex items-center justify-between">
+                                                        <span className="text-white font-montserrat font-bold text-[9px] sm:text-[11px] uppercase truncate">{vid.label}</span>
+                                                        <span className="hidden sm:inline text-[10px] text-neon-blue font-montserrat font-semibold ml-2 flex-shrink-0">Putar</span>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {product.isBillingProduct && product.billingPrices && (
+                                    <div className="space-y-4">
+                                        <div className="flex items-center justify-between">
+                                            <h4 className="font-montserrat font-bold text-white text-sm tracking-wide uppercase opacity-60">
+                                                Price List Channel PRG Billing
+                                            </h4>
+                                            <span className="text-[11px] text-neon-blue font-montserrat font-semibold">
+                                                Maks 16 Channel
+                                            </span>
+                                        </div>
+
+                                        <div className="rounded-2xl border border-neon-blue/25 bg-white/[0.03] p-4 space-y-2.5">
+                                            {product.billingPrices.map((item) => (
+                                                <div
+                                                    key={item.name}
+                                                    className="flex items-center justify-between px-4 py-3 rounded-xl bg-dark-900/70 border border-white/5 hover:border-neon-blue/30 transition-colors"
+                                                >
+                                                    <div>
+                                                        <p className="font-montserrat font-bold text-sm text-white">{item.name}</p>
+                                                        {item.subtitle && (
+                                                            <p className="text-[11px] text-gray-400 font-inter mt-0.5">{item.subtitle}</p>
+                                                        )}
+                                                    </div>
+                                                    <span className="font-montserrat font-black text-base sm:text-lg text-neon-blue whitespace-nowrap ml-3">
+                                                        {item.priceLabel}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Product-specific Media (Tempat Rental PS - Price List) */}
+                                {product.isRentalPlace && (
+                                    <div className="space-y-4">
+                                        <div className="flex items-center justify-between">
+                                            <h4 className="font-montserrat font-bold text-white text-sm tracking-wide uppercase opacity-60">
+                                                Price List Rental
+                                            </h4>
+                                            <span className="text-[11px] text-neon-blue font-montserrat font-semibold">
+                                                Rental Tempat &amp; Rental Keluar
+                                            </span>
+                                        </div>
+
+                                        {/* Structured Price List Cards matching Poster */}
+                                        <div className="grid sm:grid-cols-2 gap-4">
+                                            {/* RENTAL TEMPAT */}
+                                            {product.onSitePrices && (
+                                                <div className="rounded-2xl border border-neon-blue/25 bg-white/[0.03] p-4 space-y-3">
+                                                    <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                                                        <h5 className="font-montserrat font-black text-sm tracking-wider uppercase text-white">
+                                                            Rental <span className="text-neon-blue">Tempat</span>
+                                                        </h5>
+                                                        <span className="text-[10px] font-montserrat font-bold px-2 py-0.5 rounded bg-neon-blue/15 text-neon-blue border border-neon-blue/30">
+                                                            PER JAM
+                                                        </span>
+                                                    </div>
+                                                    <div className="space-y-2.5">
+                                                        {product.onSitePrices.map((item) => (
+                                                            <div
+                                                                key={item.name}
+                                                                className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-dark-900/70 border border-white/5"
+                                                            >
+                                                                <div>
+                                                                    <p className="font-montserrat font-bold text-sm text-white">{item.name}</p>
+                                                                    {item.subtitle && (
+                                                                        <p className="text-[11px] text-gray-400 font-inter">{item.subtitle}</p>
+                                                                    )}
+                                                                </div>
+                                                                <span className="font-montserrat font-black text-lg text-neon-blue">
+                                                                    {item.priceLabel}
+                                                                </span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* RENTAL KELUAR */}
+                                            {product.takeHomePrices && (
+                                                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
+                                                    <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                                                        <h5 className="font-montserrat font-black text-sm tracking-wider uppercase text-white">
+                                                            Rental <span className="text-neon-blue">Keluar</span>
+                                                        </h5>
+                                                        <span className="text-[10px] font-montserrat font-bold px-2 py-0.5 rounded bg-white/5 text-gray-300 border border-white/10">
+                                                            HARIAN
+                                                        </span>
+                                                    </div>
+                                                    <div className="space-y-1.5">
+                                                        {product.takeHomePrices.map((item) => (
+                                                            <div
+                                                                key={item.name}
+                                                                className="flex items-center justify-between px-3 py-2 rounded-xl bg-dark-900/50 border border-white/5"
+                                                            >
+                                                                <div>
+                                                                    <p className="font-montserrat font-bold text-xs text-white">{item.name}</p>
+                                                                    {item.subtitle && (
+                                                                        <p className="text-[10px] text-gray-400 font-inter">{item.subtitle}</p>
+                                                                    )}
+                                                                </div>
+                                                                <span className="font-montserrat font-black text-sm text-neon-blue">
+                                                                    {item.priceLabel}
+                                                                </span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
 
                                 {/* Product-specific Media (TV Only) */}
                                 {product.id === 'tv-only' && (
@@ -496,12 +814,27 @@ export default function ProductCard({ product }: ProductCardProps) {
 
                                 {/* Trust Badges */}
                                 <div className="grid grid-cols-2 gap-3">
-                                    {[
-                                        { icon: '✓', text: 'Unit siap pakai' },
-                                        { icon: '✓', text: 'Support Kendala' },
-                                        { icon: '✓', text: 'Pengiriman langsung ke lokasi' },
-                                        { icon: '✓', text: 'Gratis pengiriman tergantung jarak' },
-                                    ].map(({ icon, text }) => (
+                                    {(product.isRentalPlace
+                                        ? [
+                                            { icon: '✓', text: 'Tempat nyaman & layar lebar' },
+                                            { icon: '✓', text: 'Unit PS3 & PS4 siap main' },
+                                            { icon: '✓', text: 'Stik terawat & responsif' },
+                                            { icon: '✓', text: 'Tersedia Rental Tempat & Keluar' },
+                                        ]
+                                        : product.isBillingProduct
+                                            ? [
+                                                { icon: '✓', text: 'Kontrol durasi rental via WiFi' },
+                                                { icon: '✓', text: 'Pilihan 4, 8, hingga 16 Channel' },
+                                                { icon: '✓', text: 'Mudah dipasang & dioperasikan' },
+                                                { icon: '✓', text: 'Cocok untuk usaha rental PS' },
+                                            ]
+                                            : [
+                                                { icon: '✓', text: 'Unit siap pakai' },
+                                                { icon: '✓', text: 'Support Kendala' },
+                                                { icon: '✓', text: 'Pengiriman langsung ke lokasi' },
+                                                { icon: '✓', text: 'Gratis pengiriman tergantung jarak' },
+                                            ]
+                                    ).map(({ icon, text }) => (
                                         <div key={text} className="flex items-center gap-2 text-xs text-gray-400 font-inter">
                                             <span className="text-neon-blue font-bold">{icon}</span>
                                             <span>{text}</span>
@@ -511,7 +844,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                             </div>
 
                             {/* ===== RIGHT COLUMN: Name, Stock, Price, Actions ===== */}
-                            <div className="w-full lg:w-[340px] xl:w-[380px] lg:sticky lg:top-36 lg:self-start space-y-5">
+                            <div className="w-full lg:w-[340px] xl:w-[380px] lg:sticky lg:top-8 lg:self-start space-y-5">
 
                                 {/* Product Name */}
                                 <div>
@@ -533,90 +866,202 @@ export default function ProductCard({ product }: ProductCardProps) {
                                 </div>
 
                                 {/* Price & Stock Card */}
-                                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">
-                                    {/* Stock Badge Row */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs text-gray-500 font-inter uppercase tracking-wider">Ketersediaan</span>
-                                        <span className="px-3 py-1 bg-emerald-500/15 text-emerald-400 text-xs font-montserrat font-bold rounded-full border border-emerald-500/30">
-                                            ● Tersedia
-                                        </span>
-                                    </div>
+                                {product.isRentalPlace ? (
+                                    <>
+                                        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">
+                                            {/* Status Row */}
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-xs text-gray-500 font-inter uppercase tracking-wider">Status Lokasi</span>
+                                                <span className="px-3 py-1 bg-emerald-500/15 text-emerald-400 text-xs font-montserrat font-bold rounded-full border border-emerald-500/30">
+                                                    Buka Setiap Hari
+                                                </span>
+                                            </div>
 
-                                    <div className="border-t border-white/5" />
+                                            <div className="border-t border-white/5" />
 
-                                    {/* Price */}
-                                    <div>
-                                        <p className="text-xs text-gray-500 font-inter mb-1">Harga Sewa</p>
-                                        <div className="flex items-baseline gap-2">
-                                            <span className="font-montserrat font-black text-3xl text-neon-blue">
-                                                Rp {product.price.toLocaleString('id-ID')}
-                                            </span>
-                                            <span className="text-sm text-gray-500 font-inter">/ hari</span>
+                                            {/* On-Site Rates */}
+                                            <div className="space-y-2.5">
+                                                <p className="text-xs text-gray-500 font-inter">Tarif Rental Tempat (Per Jam)</p>
+                                                <div className="grid grid-cols-2 gap-2.5">
+                                                    <div className="rounded-xl bg-dark-900/70 border border-white/10 p-3">
+                                                        <p className="text-xs font-montserrat font-bold text-gray-300">PS3 (1 Jam)</p>
+                                                        <p className="font-montserrat font-black text-xl text-neon-blue mt-0.5">Rp 4.000</p>
+                                                    </div>
+                                                    <div className="rounded-xl bg-dark-900/70 border border-white/10 p-3">
+                                                        <p className="text-xs font-montserrat font-bold text-gray-300">PS4 (1 Jam)</p>
+                                                        <p className="font-montserrat font-black text-xl text-neon-blue mt-0.5">Rp 8.000</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="border-t border-white/5" />
+
+                                            {/* Location & WhatsApp Actions */}
+                                            <div className="space-y-3">
+                                                {product.locationUrl && (
+                                                    <a
+                                                        href={product.locationUrl}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="w-full py-3.5 rounded-xl font-montserrat font-bold text-sm text-white flex items-center justify-center gap-2 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
+                                                        style={{
+                                                            background: 'linear-gradient(135deg, #00d4ff, #0077ff)',
+                                                            boxShadow: '0 0 20px rgba(0,212,255,0.35)',
+                                                        }}
+                                                    >
+                                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
+                                                            <circle cx="12" cy="10" r="3" />
+                                                        </svg>
+                                                        Buka Lokasi di Google Maps
+                                                    </a>
+                                                )}
+
+                                                <a
+                                                    href="https://wa.me/6282349918631?text=Halo%20PRG%2C%20saya%20ingin%20tanya%20Tempat%20Rental%20PS"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="w-full py-3.5 rounded-xl font-montserrat font-bold text-sm text-white flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all duration-300"
+                                                >
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="text-green-400">
+                                                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                                                    </svg>
+                                                    Hubungi via WhatsApp
+                                                </a>
+                                            </div>
                                         </div>
-                                        {product.hasVariant && (
-                                            <p className="text-[11px] text-neon-blue/70 mt-1.5 font-inter">* Tersedia pilihan Online / Offline</p>
-                                        )}
-                                    </div>
 
-                                    <div className="border-t border-white/5" />
-
-                                    {/* Action Buttons */}
-                                    <div className="space-y-3">
-                                        {/* Beli Sekarang */}
-                                        <button
-                                            onClick={handleAddToCart}
-                                            className="w-full py-3.5 rounded-xl font-montserrat font-bold text-sm text-white flex items-center justify-center gap-2 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
-                                            style={{
-                                                background: 'linear-gradient(135deg, #00d4ff, #0077ff)',
-                                                boxShadow: '0 0 20px rgba(0,212,255,0.35)',
-                                            }}
-                                        >
-                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
-                                                <line x1="3" y1="6" x2="21" y2="6" />
-                                                <path d="M16 10a4 4 0 01-8 0" />
-                                            </svg>
-                                            Sewa Sekarang
-                                        </button>
-
-                                        {/* Tambah ke Keranjang */}
-                                        <button
-                                            onClick={handleAddToCart}
-                                            className="w-full py-3.5 rounded-xl font-montserrat font-bold text-sm text-white flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all duration-300"
-                                        >
-                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <circle cx="9" cy="21" r="1" />
-                                                <circle cx="20" cy="21" r="1" />
-                                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-                                            </svg>
-                                            Tambah ke Keranjang
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Info Labels - Round Glowing Dots */}
-                                <div className="space-y-2.5">
-                                    {[
-                                        'Minimal sewa 1 hari',
-                                        'Termasuk kabel & aksesoris lengkap',
-                                        'Unit siap main, langsung bisa digunakan',
-                                    ].map((text) => (
-                                        <div key={text} className="flex items-center gap-3 text-xs text-gray-400 font-inter">
-                                            <span className="w-2 h-2 rounded-full bg-neon-blue flex-shrink-0 shadow-[0_0_8px_rgba(0,212,255,0.7)]" />
-                                            <span>{text}</span>
+                                        {/* Info Labels - Round Glowing Dots */}
+                                        <div className="space-y-2.5">
+                                            {[
+                                                'Jam buka: 10:00 - 22:00 WITA',
+                                                'WhatsApp: 082349918631',
+                                                'Instagram: @prgrental | prgrental.id',
+                                            ].map((text) => (
+                                                <div key={text} className="flex items-center gap-3 text-xs text-gray-400 font-inter">
+                                                    <span className="w-2 h-2 rounded-full bg-neon-blue flex-shrink-0 shadow-[0_0_8px_rgba(0,212,255,0.7)]" />
+                                                    <span>{text}</span>
+                                                </div>
+                                            ))}
                                         </div>
-                                    ))}
-                                </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">
+                                            {/* Stock Badge Row */}
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-xs text-gray-500 font-inter uppercase tracking-wider">Ketersediaan</span>
+                                                <span className="px-3 py-1 bg-emerald-500/15 text-emerald-400 text-xs font-montserrat font-bold rounded-full border border-emerald-500/30">
+                                                    Tersedia
+                                                </span>
+                                            </div>
+
+                                            <div className="border-t border-white/5" />
+
+                                            {/* Price */}
+                                            <div>
+                                                <p className="text-xs text-gray-500 font-inter mb-1">
+                                                    {product.isBillingProduct ? 'Harga Mulai Dari' : 'Harga Sewa'}
+                                                </p>
+                                                <div className="flex items-baseline gap-2">
+                                                    <span className="font-montserrat font-black text-3xl text-neon-blue">
+                                                        Rp {product.price.toLocaleString('id-ID')}
+                                                    </span>
+                                                    <span className="text-sm text-gray-500 font-inter">
+                                                        {product.isBillingProduct ? '/ 4 Channel' : '/ hari'}
+                                                    </span>
+                                                </div>
+                                                {product.hasVariant && (
+                                                    <p className="text-[11px] text-neon-blue/70 mt-1.5 font-inter">
+                                                        {product.isBillingProduct
+                                                            ? '* Tersedia pilihan 4, 8, & 16 Channel (Max)'
+                                                            : '* Tersedia pilihan Online / Offline'}
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                            <div className="border-t border-white/5" />
+
+                                            {/* Action Buttons */}
+                                            <div className="space-y-3">
+                                                {/* Beli / Sewa Sekarang */}
+                                                <button
+                                                    onClick={handleAddToCart}
+                                                    className="w-full py-3.5 rounded-xl font-montserrat font-bold text-sm text-white flex items-center justify-center gap-2 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
+                                                    style={{
+                                                        background: 'linear-gradient(135deg, #00d4ff, #0077ff)',
+                                                        boxShadow: '0 0 20px rgba(0,212,255,0.35)',
+                                                    }}
+                                                >
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                        <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
+                                                        <line x1="3" y1="6" x2="21" y2="6" />
+                                                        <path d="M16 10a4 4 0 01-8 0" />
+                                                    </svg>
+                                                    {product.isBillingProduct ? 'Pesan Sekarang' : 'Sewa Sekarang'}
+                                                </button>
+
+                                                {product.isBillingProduct ? (
+                                                    <a
+                                                        href="https://wa.me/6281527641306?text=Halo%20PRG%2C%20saya%20ingin%20tanya%20produk%20PRG%20BILLING%20WiFi"
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="w-full py-3.5 rounded-xl font-montserrat font-bold text-sm text-white flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all duration-300"
+                                                    >
+                                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="text-green-400">
+                                                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                                                        </svg>
+                                                        Tanya via WhatsApp
+                                                    </a>
+                                                ) : (
+                                                    <button
+                                                        onClick={handleAddToCart}
+                                                        className="w-full py-3.5 rounded-xl font-montserrat font-bold text-sm text-white flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all duration-300"
+                                                    >
+                                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                            <circle cx="9" cy="21" r="1" />
+                                                            <circle cx="20" cy="21" r="1" />
+                                                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                                                        </svg>
+                                                        Tambah ke Keranjang
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Info Labels - Round Glowing Dots */}
+                                        <div className="space-y-2.5">
+                                            {(product.isBillingProduct
+                                                ? [
+                                                    'Mengatur durasi rental PS via WiFi',
+                                                    'Pilihan 4 Channel, 8 Channel, & 16 Channel (Max)',
+                                                    'Konsultasi & support pemasangan tersedia',
+                                                ]
+                                                : [
+                                                    'Minimal sewa 1 hari',
+                                                    'Termasuk kabel & aksesoris lengkap',
+                                                    'Unit siap main, langsung bisa digunakan',
+                                                ]
+                                            ).map((text) => (
+                                                <div key={text} className="flex items-center gap-3 text-xs text-gray-400 font-inter">
+                                                    <span className="w-2 h-2 rounded-full bg-neon-blue flex-shrink-0 shadow-[0_0_8px_rgba(0,212,255,0.7)]" />
+                                                    <span>{text}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </>
+                                )}
                             </div>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {/* Fullscreen Media Lightbox Modal */}
-            {enlargedMedia && (
+            {enlargedMedia && createPortal(
                 <div
-                    className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-8 bg-dark-950/90 backdrop-blur-xl transition-all duration-300"
+                    className="fixed inset-0 z-[160] flex items-center justify-center p-4 sm:p-8 bg-dark-950/95 backdrop-blur-xl transition-all duration-300"
                     style={{
                         opacity: isLightboxAnimating ? 1 : 0,
                         visibility: enlargedMedia ? 'visible' : 'hidden'
@@ -677,7 +1122,8 @@ export default function ProductCard({ product }: ProductCardProps) {
                             <div className="absolute bottom-0 right-0 w-20 h-20 border-b-2 border-r-2 border-neon-cyan/30 rounded-br-3xl pointer-events-none" />
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </>
     );
@@ -698,7 +1144,7 @@ export function VariantModal() {
             // Only clear if no other modal-like element is open
             // This is a bit tricky, but since ProductCard also manages it, 
             // they will coordinate via the body.style.overflow property.
-            const anyDetailOpen = document.querySelector('[style*="transform: translateX(0)"]');
+            const anyDetailOpen = document.querySelector('[data-detail-modal="true"]');
             if (!anyDetailOpen) {
                 document.body.style.overflow = '';
             }
@@ -728,9 +1174,9 @@ export function VariantModal() {
 
     const variants: ProductVariant[] = selectedProduct.variants ?? [];
 
-    return (
+    return createPortal(
         <div
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 modal-overlay animate-modal-fade"
+            className="fixed inset-0 z-[170] flex items-center justify-center p-4 modal-overlay animate-modal-fade"
             onClick={handleClose}
         >
             <div
@@ -856,6 +1302,7 @@ export function VariantModal() {
                     </button>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }
