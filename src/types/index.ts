@@ -10,6 +10,18 @@ export interface BillingVideoItem {
     src: string;
 }
 
+export interface BillingFeatureItem {
+    title: string;
+    description: string;
+}
+
+export interface BillingDetails {
+    headline: string;
+    summary: string;
+    featuresTitle: string;
+    features: BillingFeatureItem[];
+}
+
 export interface Product {
     id: string;
     name: string;
@@ -17,6 +29,7 @@ export interface Product {
     cover: string;
     coverVideo?: string;
     description: string;
+    billingDetails?: BillingDetails;
     videoUrl?: string;
     rating?: number;
     comingSoon?: boolean;

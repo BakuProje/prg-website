@@ -166,7 +166,38 @@ const products: Product[] = [
         cover: '',
         coverVideo: prgBillingVideo,
         videoUrl: prgBillingVideo,
-        description: 'Box billing pintar untuk mengatur durasi rental PlayStation secara otomatis melalui koneksi WiFi. Memudahkan pengelolaan waktu main secara real-time, akurat, dan tersedia pilihan mulai dari 4 Channel hingga maksimal 16 Channel.',
+        description: 'PRG BILLING adalah aplikasi manajemen dan smart billing khusus usaha rental PlayStation (PS3 / PS4 / PS5) yang dirancang agar operasional rental berjalan otomatis, rapi, anti-bocor, dan transparan.',
+        billingDetails: {
+            headline: 'PRG BILLING — Sistem Smart Billing & Manajemen Rental PlayStation Modern',
+            summary: 'PRG BILLING adalah aplikasi manajemen dan smart billing khusus usaha rental PlayStation (PS3 / PS4 / PS5) yang dirancang agar operasional rental berjalan otomatis, rapi, anti-bocor, dan transparan. Seluruh aktivitas kasir hingga laporan omset tersinkronisasi secara real-time melalui cloud, sehingga pemilik usaha dapat memantau kondisi rental kapan saja dari laptop maupun HP meski berada di luar lokasi.',
+            featuresTitle: 'Keunggulan & Fitur Utama',
+            features: [
+                {
+                    title: 'Dashboard Billing Real-Time',
+                    description: 'Pantau seluruh unit/meja (Tersedia, Sedang Main, Have Fun, hingga Waktu Simpan) lengkap dengan timer hitung mundur akurat, tambah/kurangi durasi, pindah meja, serta perhitungan biaya sewa dan stik tambahan otomatis.',
+                },
+                {
+                    title: 'Kontrol TV & PS Otomatis (ESP8266 Relay) + Notifikasi Suara',
+                    description: 'Klik Mulai Sewa TV & PS langsung menyala. Sistem memberi pengumuman suara otomatis saat sisa waktu 5 menit dan 1 menit, lalu memutus listrik otomatis begitu waktu habis.',
+                },
+                {
+                    title: 'POS Snack & Minuman Terintegrasi',
+                    description: 'Kelola penjualan makanan, minuman, dan kopi lengkap dengan stok otomatis. Transaksi snack bisa langsung digabung ke tagihan meja atau dibayar terpisah.',
+                },
+                {
+                    title: 'Catatan Booking & Antrean',
+                    description: 'Reservasi pelanggan tercatat rapi tanpa perlu tulis manual, cukup 1 klik Mulai Main saat pelanggan datang.',
+                },
+                {
+                    title: 'Simpan Waktu Pemain',
+                    description: 'Sisa waktu main pelanggan yang jeda atau pulang sementara dapat disimpan sebagai tiket dan dimuat kembali ke meja kapan saja.',
+                },
+                {
+                    title: 'Pembayaran Cash & QRIS + Laporan Analitik Real-Time',
+                    description: 'Dilengkapi grafik pendapatan sewa & snack, progres target harian, pencatatan pengeluaran, perhitungan terima bersih, hingga rekap shift & cetak laporan yang langsung tersinkron antara kasir dan admin/owner.',
+                },
+            ],
+        },
         rating: 5.0,
         isBillingProduct: true,
         hasVariant: true,

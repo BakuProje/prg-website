@@ -805,11 +805,52 @@ export default function ProductCard({ product }: ProductCardProps) {
                                 )}
 
                                 {/* Description */}
-                                <div className="space-y-3">
+                                <div className="space-y-4">
                                     <h4 className="font-montserrat font-bold text-white text-sm tracking-wide uppercase opacity-60">Tentang Produk Ini</h4>
-                                    <p className="text-gray-300 text-sm font-inter leading-relaxed">
-                                        {product.description}
-                                    </p>
+                                    {product.billingDetails ? (
+                                        <div className="space-y-4">
+                                            <div className="rounded-2xl border border-neon-blue/20 bg-white/[0.03] p-4 sm:p-5 space-y-2.5">
+                                                <h5 className="font-montserrat font-extrabold text-sm sm:text-base text-white leading-snug">
+                                                    {product.billingDetails.headline}
+                                                </h5>
+                                                <p className="text-gray-300 text-xs sm:text-sm font-inter leading-relaxed">
+                                                    {product.billingDetails.summary}
+                                                </p>
+                                            </div>
+
+                                            <div className="space-y-2.5">
+                                                <h5 className="font-montserrat font-bold text-xs sm:text-sm text-neon-blue uppercase tracking-wider">
+                                                    {product.billingDetails.featuresTitle}
+                                                </h5>
+                                                <div className="grid grid-cols-1 gap-2.5">
+                                                    {product.billingDetails.features.map((feat, idx) => (
+                                                        <div
+                                                            key={feat.title}
+                                                            className="rounded-xl border border-white/10 bg-dark-900/60 p-3.5 hover:border-neon-blue/30 transition-colors"
+                                                        >
+                                                            <div className="flex items-start gap-2.5">
+                                                                <span className="w-5 h-5 rounded-md bg-neon-blue/15 border border-neon-blue/30 text-neon-blue font-montserrat font-bold text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5">
+                                                                    {idx + 1}
+                                                                </span>
+                                                                <div className="space-y-1">
+                                                                    <p className="font-montserrat font-bold text-xs sm:text-sm text-white">
+                                                                        {feat.title}
+                                                                    </p>
+                                                                    <p className="text-gray-400 text-xs font-inter leading-relaxed">
+                                                                        {feat.description}
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <p className="text-gray-300 text-sm font-inter leading-relaxed">
+                                            {product.description}
+                                        </p>
+                                    )}
                                 </div>
 
                                 {/* Trust Badges */}
@@ -1097,24 +1138,23 @@ export default function ProductCard({ product }: ProductCardProps) {
                         </div>
 
                         {/* Media Container */}
-                        <div className="relative w-full aspect-video sm:aspect-auto sm:max-h-[75vh] flex items-center justify-center rounded-3xl overflow-hidden border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)] glass-card group">
+                        <div className="relative w-fit max-w-full max-h-[78vh] mx-auto flex items-center justify-center rounded-3xl overflow-hidden border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)] glass-card bg-black group">
                             {enlargedMedia.type === 'image' ? (
                                 <img
                                     src={enlargedMedia.src}
                                     alt={enlargedMedia.label}
-                                    className="w-full h-full object-contain sm:max-h-[75vh]"
+                                    className="block max-w-full max-h-[78vh] w-auto h-auto object-contain"
                                 />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-black">
-                                    <video
-                                        src={enlargedMedia.src}
-                                        controls
-                                        autoPlay
-                                        className="max-w-full max-h-[75vh] w-auto h-auto rounded-xl"
-                                    >
-                                        Your browser does not support the video tag.
-                                    </video>
-                                </div>
+                                <video
+                                    src={enlargedMedia.src}
+                                    controls
+                                    autoPlay
+                                    playsInline
+                                    className="block max-w-full max-h-[78vh] w-auto h-auto object-contain rounded-3xl"
+                                >
+                                    Your browser does not support the video tag.
+                                </video>
                             )}
 
                             {/* Corner Accents */}
